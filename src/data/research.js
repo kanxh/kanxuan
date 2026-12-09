@@ -5,7 +5,7 @@ export const publications = snapshot.items.map((item) => ({
   year: Number(item.date.slice(0, 4)),
 })).sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
 
-export const featuredIds = ['7IEN6SJB', 'WVDQQHH6', 'UMYPH435'];
+export const featuredIds = ['thermal-state-dynamics', '7IEN6SJB', 'GNBUN7RM', 'UMYPH435'];
 
 export const projects = [
   {
@@ -49,6 +49,8 @@ export const nodes = [
   { id: 'pinn', label: 'PINN', category: 'method', x: 93, y: 61, prominent: true, summary: 'Physics-informed neural network: learning with physical or physiological constraints inside the training objective.' },
   { id: 'time-series', label: 'Time-series forecasting', category: 'method', x: 57, y: 28, hub: true, prominent: true, summary: 'Modeling temporal dependencies to predict indoor temperature or generate plausible future sequences.' },
   { id: 'ssm', label: 'SSM', category: 'method', x: 82, y: 51, prominent: true, summary: 'State-space model: evolving latent states generate observations, making history-dependent thermal responses explicit.' },
+  { id: 'thermal-state-dynamics', label: 'Latent-state dynamics', category: 'publication', x: 67, y: 79, summary: 'State-space models use wearable recordings to identify recurring physiological configurations and track how they evolve during changing thermal exposure.' },
+  { id: 'MYYT4AFP', label: 'Building-grid resilience', category: 'publication', x: 77, y: 39, summary: 'An EnergyPlus benchmark compares thermal-sensation predictors under shared control logic to assess peak HVAC demand and occupant comfort in future climates.' },
   { id: 'UMYPH435', label: 'sAMY', category: 'publication', x: 31, y: 41, prominent: true, summary: 'A stochastic weather generator that learns hourly structure from observations and conditions future sequences on climate projections.' },
   { id: 'WGSMXXWG', label: 'sAMY-input fidelity', category: 'publication', x: 18, y: 43, prominent: true, summary: 'A factorial study isolating how baseline data, climate deltas, and stochastic generation affect degree-day errors.' },
   { id: 'GNBUN7RM', label: 'Climate-zone classification', category: 'publication', x: 61, y: 12, summary: 'A cross-regional climate-zone framework using TMY-based and extreme-weather features, future projections, and simulated building performance.' },
@@ -102,6 +104,12 @@ export const edges = [
   { source: 'ssm', target: 'transient-comfort', reason: 'A latent state can carry recent exposure into the current comfort response.' },
   { source: 'ssm', target: 'thermal-comfort', reason: 'Hidden thermal state and measured responses can be modeled separately over time.' },
   { source: 'public-space', target: 'outdoor-risk', reason: 'The design and use of public space affect where outdoor exposure occurs.' },
+  { source: 'thermal-state-dynamics', target: 'ssm', reason: 'Hidden Markov and linear dynamical models describe discrete configurations and continuous physiological dynamics.' },
+  { source: 'thermal-state-dynamics', target: 'thermophysiology', reason: 'Wearable recordings capture peripheral and autonomic responses during changing thermal exposure.' },
+  { source: 'thermal-state-dynamics', target: 'transient-comfort', reason: 'The study models how physiological responses evolve during thermal transitions, providing a basis for studying transient comfort.' },
+  { source: 'MYYT4AFP', target: 'bes', reason: 'The benchmark compares coincident HVAC demand peaks across building control strategies.' },
+  { source: 'MYYT4AFP', target: 'future-climate', reason: 'The study tests how HVAC demand peaks change under future weather conditions.' },
+  { source: 'MYYT4AFP', target: 'thermal-comfort', reason: 'Comfort outcomes help interpret the trade-offs of lowering peak demand.' },
   { source: 'UMYPH435', target: 'future-climate', reason: 'sAMY creates scenario-conditioned hourly weather sequences.' },
   { source: 'UMYPH435', target: 'swg', reason: 'It samples weather realizations using observation-trained temporal structure.' },
   { source: 'UMYPH435', target: 'bes', reason: 'Its output is designed for building energy simulation.' },

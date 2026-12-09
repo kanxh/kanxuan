@@ -18,7 +18,11 @@ const researchPath = `${import.meta.env.BASE_URL}research/`;
     <div class="feature-list">
       {featured.map((item) => <article class="feature-item">
         <span class="feature-year">{item.year}</span>
-        <div><h3><a href={`${researchPath}#${item.id}`}>{item.title}</a></h3><p>{item.venue}{item.id === '7IEN6SJB' && <span class="feature-award">First prize</span>}</p></div>
+        <div>
+          <h3><a href={`${researchPath}#${item.id}`}>{item.title}</a></h3>
+          <p class="feature-authors">{item.authors.join(', ')}</p>
+          <p>{item.venue}{item.award && <span class="publication-award">{item.award}</span>}</p>
+        </div>
         <a class="feature-open" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title}`}>↗</a>
       </article>)}
     </div>

@@ -9,7 +9,7 @@ import { publications } from '../data/research.js';
     <p>From future weather and building performance to human comfort and public life, these works ask how change can be measured, modeled, and made useful.</p>
   </header>
   <section class="catalog-section" aria-labelledby="publications-title">
-    <div class="section-topline"><span>Publications</span><span>09 works / 2025–2026</span></div>
+    <div class="section-topline"><span>Publications</span><span>{String(publications.length).padStart(2, '0')} works / 2025–2026</span></div>
     <div class="catalog-head"><h2 id="publications-title">Publications</h2></div>
     <ol class="publication-list">
       {publications.map((item, index) => <li id={item.id} class="publication-item">
@@ -18,7 +18,7 @@ import { publications } from '../data/research.js';
           <p class="publication-meta">{item.itemType === 'journalArticle' ? 'Journal article' : 'Conference paper'} <span>·</span> {item.year}</p>
           <h3>{item.title}</h3>
           <p class="publication-authors">{item.authors.join(', ')}</p>
-          <p class="publication-venue">{item.venue}</p>
+          <p class="publication-venue">{item.venue}{item.award && <span class="publication-award">{item.award}</span>}</p>
         </div>
         <a class="publication-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open public record for ${item.title}`}>Open <span aria-hidden="true">↗</span></a>
       </li>)}

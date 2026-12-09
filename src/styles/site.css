@@ -124,7 +124,8 @@ a { color: inherit; }
 .feature-item h3 a { text-decoration: none; }
 .feature-item h3 a:hover { text-decoration: underline; }
 .feature-item p { margin: 0; color: var(--muted); font-size: .92rem; }
-.feature-award { display: inline-block; margin-left: .65rem; padding: .12rem .45rem; border: 1px solid var(--line); border-radius: 999px; color: var(--topic); font-size: .76rem; font-weight: 600; }
+.feature-item .feature-authors { margin-bottom: .3rem; }
+.publication-award { display: inline-block; margin-left: .65rem; padding: .12rem .45rem; border: 1px solid var(--line); border-radius: 999px; color: var(--topic); font-size: .76rem; font-weight: 600; }
 .feature-open { justify-self: end; color: var(--topic); text-decoration: none; }
 
 .page-hero { padding: 4.2rem 0 2rem; }
