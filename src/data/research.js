@@ -3,7 +3,7 @@ import snapshot from './publications.json';
 export const publications = snapshot.items.map((item) => ({
   ...item,
   year: Number(item.date.slice(0, 4)),
-})).sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+})).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 
 export const featuredIds = ['thermal-state-dynamics', '7IEN6SJB', 'GNBUN7RM', 'UMYPH435'];
 

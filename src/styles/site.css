@@ -133,8 +133,10 @@ a { color: inherit; }
 .page-hero>p:last-child { max-width: 770px; margin: 0; color: var(--muted); font-size: 1.08rem; line-height: 1.65; }
 .catalog-section { padding: 3.5rem 0; }
 .section-topline { display: flex; justify-content: space-between; gap: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
-.catalog-head { margin: 1.6rem 0 2.2rem; }
+.catalog-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .85rem 1.25rem; margin: 1.6rem 0 2.2rem; }
 .catalog-head h2 { margin: 0; font-size: clamp(1.9rem, 2.7vw, 2.9rem); letter-spacing: -.04em; font-weight: 650; }
+.catalog-sort { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--muted); font-size: .9rem; }
+.catalog-sort select { max-width: 100%; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--paper); color: var(--ink); font: inherit; }
 .publication-list { margin: 0; padding: 0; list-style: none; }
 .publication-item { display: grid; grid-template-columns: 50px minmax(0, 1fr) 75px; gap: 1.2rem; padding: 1.35rem 0; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
 .publication-item:last-child { border-bottom: 1px solid var(--line); }

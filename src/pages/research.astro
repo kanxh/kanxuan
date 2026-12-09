@@ -10,12 +10,21 @@ import { publications } from '../data/research.js';
   </header>
   <section class="catalog-section" aria-labelledby="publications-title">
     <div class="section-topline"><span>Publications</span><span>{String(publications.length).padStart(2, '0')} works / 2025–2026</span></div>
-    <div class="catalog-head"><h2 id="publications-title">Publications</h2></div>
+    <div class="catalog-head">
+      <h2 id="publications-title">Publications</h2>
+      <label class="catalog-sort" hidden>
+        Sort by
+        <select>
+          <option value="date">Date</option>
+          <option value="venue">Venue</option>
+        </select>
+      </label>
+    </div>
     <ol class="publication-list">
-      {publications.map((item, index) => <li id={item.id} class="publication-item">
+      {publications.map((item, index) => <li id={item.id} class="publication-item" data-item-type={item.itemType} data-venue={item.venue}>
         <span class="publication-index">{String(index + 1).padStart(2, '0')}</span>
         <div class="publication-main">
-          <p class="publication-meta">{item.itemType === 'journalArticle' ? 'Journal article' : 'Conference paper'} <span>·</span> {item.year}</p>
+          <p class="publication-meta">{item.itemType === 'journalArticle' ? 'Journal' : 'Conference'} <span>·</span> {item.year}</p>
           <h3>{item.title}</h3>
           <p class="publication-authors">{item.authors.join(', ')}</p>
           <p class="publication-venue">{item.venue}{item.award && <span class="publication-award">{item.award}</span>}</p>
@@ -25,3 +34,31 @@ import { publications } from '../data/research.js';
     </ol>
   </section>
 </Base>
+
+<script>
+  const list = document.querySelector('.publication-list');
+  const sortControl = document.querySelector<HTMLLabelElement>('.catalog-sort');
+  const select = sortControl?.querySelector('select');
+
+  if (list && sortControl && select) {
+    const byDate = [...list.children];
+    const venueGroup = (item: Element) => item.getAttribute('data-item-type') === 'journalArticle' ? 0 : 1;
+    const venueName = (item: Element) => item.getAttribute('data-venue') ?? '';
+    const byVenue = [...byDate].sort((a, b) =>
+      venueGroup(a) - venueGroup(b) || venueName(a).localeCompare(venueName(b), 'en', { sensitivity: 'base' })
+    );
+
+    const updateOrder = () => {
+      const ordered = select.value === 'venue' ? byVenue : byDate;
+      ordered.forEach((item, index) => {
+        const indexLabel = item.querySelector('.publication-index');
+        if (indexLabel) indexLabel.textContent = String(index + 1).padStart(2, '0');
+      });
+      list.append(...ordered);
+    };
+
+    select.addEventListener('change', updateOrder);
+    if (select.value !== 'date') updateOrder();
+    sortControl.hidden = false;
+  }
+</script>
