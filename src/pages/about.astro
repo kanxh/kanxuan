@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import { projects } from '../data/research.js';
 const base = import.meta.env.BASE_URL;
 
 const education = [
@@ -15,7 +14,7 @@ const experience = [
 ];
 const recognition = [
   { title: 'First prize, Smart Buildings Competition', place: 'ICML CO-BUILD Workshop', period: '2025' },
-  { title: 'Third place, Smart Buildings Competition', place: 'NeurIPS UrbanAI Workshop', period: '2025' },
+  { title: 'Best Paper Award', place: 'IAQVEC', period: '2026' },
 ];
 const sections = [
   { id: 'education', label: 'Education', items: education },
@@ -44,14 +43,5 @@ const sections = [
         </div>)}
       </div>
     </section>)}
-    <section class="cv-section" aria-labelledby="selected-projects-title">
-      <h2 id="selected-projects-title">Selected projects</h2>
-      <div class="about-projects">
-        {projects.map((project) => <article class="about-project">
-          <div class="about-project-heading"><h3>{project.title}</h3><span>{project.type} · {project.period}</span></div>
-          <p>{project.description}{project.url && <> <a href={project.url} target="_blank" rel="noopener noreferrer">Visit project ↗</a></>}</p>
-        </article>)}
-      </div>
-    </section>
   </div>
 </Base>
