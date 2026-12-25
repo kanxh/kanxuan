@@ -6,7 +6,6 @@ const categories = [
   { id: 'topic', label: 'Topics' },
   { id: 'method', label: 'Methods' },
   { id: 'publication', label: 'Publications' },
-  { id: 'project', label: 'Projects' },
 ];
 ---
 <section class="network-section" aria-labelledby="map-title">
@@ -26,7 +25,13 @@ const categories = [
         </g>)}
       </g>
     </svg>
-    <button class="map-reset" type="button" data-reset-view>Reset</button>
+    <div class="map-controls" role="group" aria-label="Network view controls">
+      <button class="map-control map-reset" type="button" data-reset-view hidden>Reset</button>
+      <div class="map-zoom-group">
+        <button class="map-control" type="button" data-zoom-out aria-label="Zoom out" title="Zoom out">−</button>
+        <button class="map-control" type="button" data-zoom-in aria-label="Zoom in" title="Zoom in">+</button>
+      </div>
+    </div>
     <aside class="network-detail" data-detail hidden aria-live="polite" aria-label="Selected network node">
       <div class="detail-heading"><span data-detail-category></span><button type="button" data-detail-close aria-label="Close details">×</button></div>
       <h3 data-detail-title></h3>
@@ -37,8 +42,12 @@ const categories = [
       <ul data-detail-relations></ul>
     </aside>
   </div>
-  <div class="network-key" aria-label="Node categories">
-    {categories.map((category) => <span><i class:list={['key-dot', category.id]}></i>{category.label}</span>)}
+  <div class="network-key" role="group" aria-label="Filter network by category">
+    {categories.map((category) => (
+      <button class="network-key-item" type="button" data-category-filter={category.id} aria-pressed="false">
+        <i class:list={['key-dot', category.id]}></i>{category.label}
+      </button>
+    ))}
   </div>
   <details class="network-index">
     <summary>Browse all topics, methods and publications <span aria-hidden="true">＋</span></summary>
@@ -58,35 +67,43 @@ const categories = [
   </div>
   </details>
   <script>
-    import { nodes, edges, publications, projects } from '../data/research.js';
+    import { nodes, edges, publications } from '../data/research.js';
     const root = document.querySelector('[data-network]');
     if (root) {
       const svg = root.querySelector('svg');
+      const section = root.closest('.network-section');
       const pageContent = document.querySelector('.site-wrap');
       const nodeElements = [...root.querySelectorAll('[data-node]')];
       const edgeElements = [...root.querySelectorAll('line[data-source]')];
+      const categoryButtons = [...(section?.querySelectorAll('[data-category-filter]') ?? [])];
       const byId = new Map(nodes.map((node) => [node.id, node]));
       const elementById = new Map(nodeElements.map((element) => [element.dataset.node, element]));
       const detail = root.querySelector('[data-detail]');
       const relationList = root.querySelector('[data-detail-relations]');
+      const resetButton = root.querySelector('[data-reset-view]');
+      const zoomInButton = root.querySelector('[data-zoom-in]');
+      const zoomOutButton = root.querySelector('[data-zoom-out]');
       let selected = null;
       let hovered = null;
+      let activeCategory = null;
       function homeView() {
         const bounds = svg.getBoundingClientRect();
-        const width = Math.max(1200, bounds.width / bounds.height * 650);
+        const ratio = bounds.height > 0 ? bounds.width / bounds.height : 1200 / 650;
+        const width = Math.max(1200, ratio * 650);
         return { x: (1200 - width) / 2, y: 0, width, height: 650 };
+      }
+      function zoomLimits() {
+        const home = homeView();
+        return {
+          home,
+          minWidth: Math.max(520, home.width * 0.45),
+          maxWidth: Math.max(1500, home.width * 1.25),
+        };
       }
       let view = homeView();
       let viewFollowsStage = true;
+      let nodesMoved = false;
       const dragBounds = { ...view };
-      window.addEventListener('resize', () => {
-        const nextView = homeView();
-        Object.assign(dragBounds, nextView);
-        if (viewFollowsStage) {
-          view = nextView;
-          applyView();
-        }
-      });
       let dragging = null;
       let nodeDrag = null;
       let suppressClick = null;
@@ -100,7 +117,47 @@ const categories = [
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       let temperature = 0;
       let simulationFrame = null;
+      let viewAnimationFrame = null;
       let resetAnimationFrame = null;
+
+      function cancelViewAnimations() {
+        if (viewAnimationFrame !== null) {
+          cancelAnimationFrame(viewAnimationFrame);
+          viewAnimationFrame = null;
+        }
+        if (resetAnimationFrame !== null) {
+          cancelAnimationFrame(resetAnimationFrame);
+          resetAnimationFrame = null;
+        }
+      }
+
+      function isAtHomeView() {
+        const home = homeView();
+        return (
+          Math.abs(view.x - home.x) < 2 &&
+          Math.abs(view.y - home.y) < 2 &&
+          Math.abs(view.width - home.width) < 2 &&
+          Math.abs(view.height - home.height) < 2
+        );
+      }
+
+      function syncControls() {
+        const { minWidth, maxWidth } = zoomLimits();
+        if (resetButton) resetButton.hidden = isAtHomeView() && !nodesMoved;
+        if (zoomInButton) zoomInButton.disabled = view.width <= minWidth + 1;
+        if (zoomOutButton) zoomOutButton.disabled = view.width >= maxWidth - 1;
+      }
+
+      window.addEventListener('resize', () => {
+        const nextView = homeView();
+        Object.assign(dragBounds, nextView);
+        if (viewFollowsStage) {
+          view = nextView;
+          applyView();
+        } else {
+          syncControls();
+        }
+      });
 
       function syncMobileAccess() {
         svg.setAttribute('aria-hidden', String(mobileView.matches));
@@ -188,18 +245,47 @@ const categories = [
 
       function paint() {
         const focus = hovered || selected;
-        const related = new Set(focus ? linkedEdges(focus).flatMap((edge) => [edge.source, edge.target]) : []);
-        nodeElements.forEach((element) => {
-          const id = element.dataset.node;
-          element.classList.toggle('is-dimmed', Boolean(focus) && !related.has(id));
-          element.classList.toggle('is-related', Boolean(focus) && related.has(id) && id !== focus);
-          element.classList.toggle('is-focused', id === focus);
-          element.setAttribute('aria-pressed', String(id === selected));
-        });
-        edgeElements.forEach((element) => {
-          const connected = Boolean(focus) && (element.dataset.source === focus || element.dataset.target === focus);
-          element.classList.toggle('is-highlighted', connected);
-          element.classList.toggle('is-dimmed', Boolean(focus) && !connected);
+        if (focus) {
+          const related = new Set(linkedEdges(focus).flatMap((edge) => [edge.source, edge.target]));
+          nodeElements.forEach((element) => {
+            const id = element.dataset.node;
+            element.classList.toggle('is-dimmed', !related.has(id));
+            element.classList.toggle('is-related', related.has(id) && id !== focus);
+            element.classList.toggle('is-focused', id === focus);
+            element.classList.remove('is-category-active');
+            element.setAttribute('aria-pressed', String(id === selected));
+          });
+          edgeElements.forEach((element) => {
+            const connected = element.dataset.source === focus || element.dataset.target === focus;
+            element.classList.toggle('is-highlighted', connected);
+            element.classList.toggle('is-dimmed', !connected);
+          });
+        } else if (activeCategory) {
+          nodeElements.forEach((element) => {
+            const matches = element.dataset.category === activeCategory;
+            element.classList.toggle('is-dimmed', !matches);
+            element.classList.toggle('is-category-active', matches);
+            element.classList.remove('is-related', 'is-focused');
+            element.setAttribute('aria-pressed', 'false');
+          });
+          edgeElements.forEach((element) => {
+            element.classList.remove('is-highlighted');
+            element.classList.add('is-dimmed');
+          });
+        } else {
+          nodeElements.forEach((element) => {
+            element.classList.remove('is-dimmed', 'is-related', 'is-focused', 'is-category-active');
+            element.setAttribute('aria-pressed', 'false');
+          });
+          edgeElements.forEach((element) => {
+            element.classList.remove('is-highlighted', 'is-dimmed');
+          });
+        }
+        categoryButtons.forEach((button) => {
+          const isActive = button.dataset.categoryFilter === activeCategory;
+          button.setAttribute('aria-pressed', String(isActive));
+          button.classList.toggle('is-active', isActive);
+          button.classList.toggle('is-dimmed', Boolean(activeCategory) && !isActive);
         });
       }
 
@@ -207,22 +293,18 @@ const categories = [
         selected = id;
         const node = byId.get(id);
         const publication = publications.find((item) => item.id === id);
-        const project = projects.find((item) => item.id === id);
         detail.hidden = false;
-        root.querySelector('[data-detail-category]').textContent = publication ? `Publication · ${publication.year}` : project ? `Project · ${project.period}` : node.category;
+        root.querySelector('[data-detail-category]').textContent = publication ? `Publication · ${publication.year}` : node.category;
         root.querySelector('[data-detail-title]').textContent = publication?.title || node.label;
         root.querySelector('[data-detail-summary]').textContent = node.summary;
         const venue = root.querySelector('[data-detail-venue]');
         venue.hidden = !publication;
         venue.textContent = publication?.venue || '';
         const paperLink = root.querySelector('[data-paper-link]');
-        paperLink.hidden = !publication && !project?.url;
+        paperLink.hidden = !publication;
         if (publication) {
           paperLink.href = publication.url;
           paperLink.textContent = 'Open paper ↗';
-        } else if (project?.url) {
-          paperLink.href = project.url;
-          paperLink.textContent = 'Visit project ↗';
         }
         const researchLink = root.querySelector('[data-research-link]');
         researchLink.hidden = !publication;
@@ -240,12 +322,18 @@ const categories = [
           return li;
         }));
         paint();
+        if (!mobileView.matches) {
+          animateViewTo(focusViewFor(id), 750);
+        }
       }
 
-      function close() {
+      function close({ restoreView = true } = {}) {
         selected = null;
         detail.hidden = true;
         paint();
+        if (restoreView && !mobileView.matches) {
+          animateViewTo(homeView(), 750, { followStageOnEnd: true });
+        }
       }
 
       nodeElements.forEach((element) => {
@@ -278,28 +366,185 @@ const categories = [
           }
         });
       });
-      root.querySelector('[data-detail-close]').addEventListener('click', close);
-      root.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && selected) {
-          const previous = selected;
-          close();
-          elementById.get(previous)?.focus();
+      categoryButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const category = button.dataset.categoryFilter;
+          activeCategory = activeCategory === category ? null : category;
+          if (selected) {
+            close({ restoreView: !mobileView.matches });
+          } else {
+            paint();
+          }
+        });
+      });
+
+      root.querySelector('[data-detail-close]').addEventListener('click', () => close());
+      (section || root).addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          if (selected) {
+            const previous = selected;
+            close();
+            elementById.get(previous)?.focus();
+          } else if (activeCategory) {
+            activeCategory = null;
+            paint();
+          }
         }
       });
 
       function applyView() {
         svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+        syncControls();
       }
+
+      function animateViewTo(targetView, duration = 360, { followStageOnEnd = false } = {}) {
+        cancelViewAnimations();
+        if (reducedMotion.matches || duration <= 0) {
+          view = { ...targetView };
+          viewFollowsStage = followStageOnEnd;
+          applyView();
+          return;
+        }
+        const startView = { ...view };
+        let startTime = null;
+        viewFollowsStage = false;
+
+        function step(timestamp) {
+          if (startTime === null) startTime = timestamp;
+          const progress = Math.min(1, (timestamp - startTime) / duration);
+          const eased = 1 - (1 - progress) ** 3;
+          view = {
+            x: startView.x + (targetView.x - startView.x) * eased,
+            y: startView.y + (targetView.y - startView.y) * eased,
+            width: startView.width + (targetView.width - startView.width) * eased,
+            height: startView.height + (targetView.height - startView.height) * eased,
+          };
+          applyView();
+          if (progress < 1) {
+            viewAnimationFrame = requestAnimationFrame(step);
+          } else {
+            view = { ...targetView };
+            viewFollowsStage = followStageOnEnd;
+            applyView();
+            viewAnimationFrame = null;
+          }
+        }
+
+        viewAnimationFrame = requestAnimationFrame(step);
+      }
+
+      function usableStageRegion() {
+        const svgRect = svg.getBoundingClientRect();
+        const contentRect = pageContent.getBoundingClientRect();
+        const detailRect = !detail.hidden ? detail.getBoundingClientRect() : null;
+        let left = Math.max(svgRect.left + 16, contentRect.left);
+        let right = detailRect && detailRect.width > 0
+          ? Math.min(svgRect.right - 16, detailRect.left - 24)
+          : Math.min(svgRect.right - 16, contentRect.right);
+        if (right - left < 280) {
+          left = svgRect.left + 16;
+          right = svgRect.right - 16;
+        }
+        return { svgRect, left, right, width: Math.max(1, right - left) };
+      }
+
+      function focusViewFor(id) {
+        const { home } = zoomLimits();
+        const aspect = home.width / home.height;
+        const relatedIds = new Set([id, ...linkedEdges(id).flatMap((edge) => [edge.source, edge.target])]);
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+
+        relatedIds.forEach((nodeId) => {
+          const point = positions.get(nodeId);
+          const node = byId.get(nodeId);
+          if (!point || !node) return;
+          const padLeft = node.x > 77 ? 150 : 28;
+          const padRight = node.x > 77 ? 28 : 150;
+          minX = Math.min(minX, point.x - padLeft);
+          maxX = Math.max(maxX, point.x + padRight);
+          minY = Math.min(minY, point.y - 44);
+          maxY = Math.max(maxY, point.y + 44);
+        });
+
+        const { svgRect, left, right, width: usableWidthPx } = usableStageRegion();
+        const usableFrac = usableWidthPx / Math.max(1, svgRect.width);
+        const targetPx = ((left + right) / 2 - svgRect.left) / Math.max(1, svgRect.width);
+        const targetPy = 0.48;
+
+        const boxW = Math.max(1, maxX - minX);
+        const boxH = Math.max(1, maxY - minY);
+        const neededWFromX = (boxW * 1.1) / Math.max(0.35, usableFrac);
+        const neededWFromY = (boxH / 0.86) * aspect;
+        const minFocusW = Math.max(580, home.width * 0.65);
+        const maxFocusW = home.width * 0.88;
+        const targetWidth = Math.max(minFocusW, Math.min(maxFocusW, Math.max(neededWFromX, neededWFromY)));
+        const targetHeight = targetWidth / aspect;
+
+        const focusPoint = positions.get(id);
+        let cx = (minX + maxX) / 2;
+        let cy = (minY + maxY) / 2;
+        if (Math.max(neededWFromX, neededWFromY) > targetWidth) {
+          cx = cx * 0.65 + focusPoint.x * 0.35;
+          cy = cy * 0.65 + focusPoint.y * 0.35;
+        }
+
+        let x = cx - targetWidth * targetPx;
+        let y = cy - targetHeight * targetPy;
+
+        // Guarantee the selected node stays comfortably clear of the edges and detail card.
+        const minVisibleX = x + ((left - svgRect.left) / Math.max(1, svgRect.width)) * targetWidth + 56;
+        const maxVisibleX = x + ((right - svgRect.left) / Math.max(1, svgRect.width)) * targetWidth - 56;
+        if (focusPoint.x < minVisibleX) x -= minVisibleX - focusPoint.x;
+        if (focusPoint.x > maxVisibleX) x += focusPoint.x - maxVisibleX;
+        const minVisibleY = y + 56;
+        const maxVisibleY = y + targetHeight - 56;
+        if (focusPoint.y < minVisibleY) y -= minVisibleY - focusPoint.y;
+        if (focusPoint.y > maxVisibleY) y += focusPoint.y - maxVisibleY;
+
+        return { x, y, width: targetWidth, height: targetHeight };
+      }
+
+      function zoomBy(scale, anchorPx, anchorPy, { animate = false } = {}) {
+        const { minWidth, maxWidth } = zoomLimits();
+        const nextWidth = Math.max(minWidth, Math.min(maxWidth, view.width * scale));
+        const nextHeight = view.height * nextWidth / view.width;
+        const targetView = {
+          x: view.x + (view.width - nextWidth) * anchorPx,
+          y: view.y + (view.height - nextHeight) * anchorPy,
+          width: nextWidth,
+          height: nextHeight,
+        };
+        if (animate) {
+          animateViewTo(targetView, 240);
+        } else {
+          cancelViewAnimations();
+          viewFollowsStage = false;
+          view = targetView;
+          applyView();
+        }
+      }
+
+      function stepZoom(scale) {
+        const { svgRect, left, right } = usableStageRegion();
+        const anchorPx = !detail.hidden
+          ? ((left + right) / 2 - svgRect.left) / Math.max(1, svgRect.width)
+          : 0.5;
+        zoomBy(scale, anchorPx, 0.5, { animate: true });
+      }
+
       function resetView() {
         if (simulationFrame !== null) cancelAnimationFrame(simulationFrame);
         simulationFrame = null;
         temperature = 0;
-        if (resetAnimationFrame !== null) cancelAnimationFrame(resetAnimationFrame);
+        cancelViewAnimations();
 
         const startView = { ...view };
         const targetView = homeView();
         const startPositions = new Map([...positions].map(([id, position]) => [id, { x: position.x, y: position.y }]));
-        const duration = 1200;
+        const duration = 900;
         let startTime = null;
         viewFollowsStage = false;
 
@@ -331,6 +576,7 @@ const categories = [
 
           view = targetView;
           viewFollowsStage = true;
+          nodesMoved = false;
           Object.assign(dragBounds, targetView);
           positions.forEach((position, id) => {
             const node = byId.get(id);
@@ -350,28 +596,54 @@ const categories = [
           resetAnimationFrame = requestAnimationFrame(animateReset);
         }
       }
-      root.querySelector('[data-reset-view]').addEventListener('click', resetView);
+      resetButton?.addEventListener('click', resetView);
+      zoomInButton?.addEventListener('click', () => stepZoom(0.78));
+      zoomOutButton?.addEventListener('click', () => stepZoom(1 / 0.78));
+
+      root.addEventListener('keydown', (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+        if (event.key === '+' || event.key === '=') {
+          event.preventDefault();
+          stepZoom(0.78);
+        } else if (event.key === '-' || event.key === '_') {
+          event.preventDefault();
+          stepZoom(1 / 0.78);
+        } else if (event.key === '0') {
+          event.preventDefault();
+          resetView();
+        }
+      });
+
+      // Only intercept pinch-to-zoom (ctrlKey on trackpads) or Ctrl/Cmd + wheel;
+      // normal wheel scrolling always passes through to scroll the page.
       svg.addEventListener('wheel', (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
         const contentBounds = pageContent.getBoundingClientRect();
         const graphBounds = svg.getBoundingClientRect();
         if (event.clientX < contentBounds.left || event.clientX > contentBounds.right || event.clientY < graphBounds.top || event.clientY > graphBounds.bottom) return;
         event.preventDefault();
-        viewFollowsStage = false;
-        const scale = event.deltaY > 0 ? 1.12 : 0.89;
-        const nextWidth = Math.max(Math.max(650, dragBounds.width * .55), Math.min(Math.max(1500, dragBounds.width * 1.25), view.width * scale));
-        const nextHeight = view.height * nextWidth / view.width;
+        const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+        const clamped = Math.max(-120, Math.min(120, delta));
+        const scale = Math.exp(clamped * 0.0022);
+        const px = (event.clientX - graphBounds.left) / graphBounds.width;
+        const py = (event.clientY - graphBounds.top) / graphBounds.height;
+        zoomBy(scale, px, py);
+      }, { passive: false });
+
+      svg.addEventListener('dblclick', (event) => {
+        if (event.target !== svg && !event.target.classList.contains('network-background')) return;
         const bounds = svg.getBoundingClientRect();
         const px = (event.clientX - bounds.left) / bounds.width;
         const py = (event.clientY - bounds.top) / bounds.height;
-        view.x += (view.width - nextWidth) * px;
-        view.y += (view.height - nextHeight) * py;
-        view.width = nextWidth;
-        view.height = nextHeight;
-        applyView();
-      }, { passive: false });
+        zoomBy(0.78, px, py, { animate: true });
+      });
+
       svg.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
         if (event.target !== svg && !event.target.classList.contains('network-background')) return;
-        dragging = { x: event.clientX, y: event.clientY, startX: view.x, startY: view.y };
+        cancelViewAnimations();
+        dragging = { x: event.clientX, y: event.clientY, startX: view.x, startY: view.y, moved: false };
         svg.setPointerCapture(event.pointerId);
       });
       svg.addEventListener('pointermove', (event) => {
@@ -379,7 +651,13 @@ const categories = [
           const point = pointerPoint(event);
           const dx = point.x - nodeDrag.start.x;
           const dy = point.y - nodeDrag.start.y;
-          if (Math.hypot(dx, dy) > 3) nodeDrag.moved = true;
+          if (Math.hypot(dx, dy) > 3) {
+            nodeDrag.moved = true;
+            if (!nodesMoved) {
+              nodesMoved = true;
+              syncControls();
+            }
+          }
           if (nodeDrag.moved) {
             const position = positions.get(nodeDrag.id);
             nodeDrag.previousX = position.x;
@@ -394,10 +672,14 @@ const categories = [
           return;
         }
         if (!dragging) return;
+        const dx = event.clientX - dragging.x;
+        const dy = event.clientY - dragging.y;
+        if (Math.hypot(dx, dy) > 3) dragging.moved = true;
+        if (!dragging.moved) return;
         viewFollowsStage = false;
         const bounds = svg.getBoundingClientRect();
-        view.x = dragging.startX - (event.clientX - dragging.x) * view.width / bounds.width;
-        view.y = dragging.startY - (event.clientY - dragging.y) * view.height / bounds.height;
+        view.x = dragging.startX - dx * view.width / bounds.width;
+        view.y = dragging.startY - dy * view.height / bounds.height;
         applyView();
       });
       svg.addEventListener('pointerup', () => {
@@ -414,6 +696,14 @@ const categories = [
           if (moved) reheat(.65);
           else show(id);
         }
+        if (dragging && !dragging.moved) {
+          if (selected) {
+            close();
+          } else if (activeCategory) {
+            activeCategory = null;
+            paint();
+          }
+        }
         dragging = null;
       });
       svg.addEventListener('pointercancel', () => {
@@ -421,6 +711,8 @@ const categories = [
         nodeDrag = null;
         dragging = null;
       });
+
+      applyView();
 
       if (!reducedMotion.matches && !mobileView.matches) {
         nodes.forEach((node, index) => {

@@ -5,26 +5,7 @@ export const publications = snapshot.items.map((item) => ({
   year: Number(item.date.slice(0, 4)),
 })).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 
-export const featuredIds = ['thermal-state-dynamics', '7IEN6SJB', 'GNBUN7RM', 'UMYPH435'];
-
-export const projects = [
-  {
-    id: 'latent-space',
-    title: 'Latent Space',
-    period: '2022',
-    type: 'Design practice',
-    description: 'Co-founded and designed a lightweight, customizable generative design toolbox for architectural practice.',
-    url: 'https://latentspace.webflow.io',
-  },
-  {
-    id: 'streetdao',
-    title: 'StreetDAO',
-    period: '2022',
-    type: 'Urban design proposal',
-    description: 'A speculative street-space organization model that matches spatial resources to changing demands over time. Developed with a team for an urban design competition.',
-    url: null,
-  },
-];
+export const featuredIds = ['thermal-state-dynamics', 'GNBUN7RM', '7IEN6SJB', 'UMYPH435'];
 
 // Topic and method names are a curated subset of the local _Wiki. The summaries
 // and links below are written for this public map, not copied from private notes.
@@ -47,7 +28,7 @@ export const nodes = [
   { id: 'evt', label: 'Extreme value theory', category: 'method', x: 11, y: 77, summary: 'Tail-focused models for rare-event severity and uncertainty.' },
   { id: 'energyplus', label: 'EnergyPlus', category: 'method', x: 61, y: 60, summary: 'A whole-building simulation engine that turns weather and building assumptions into performance outputs.' },
   { id: 'pinn', label: 'PINN', category: 'method', x: 93, y: 61, prominent: true, summary: 'Physics-informed neural network: learning with physical or physiological constraints inside the training objective.' },
-  { id: 'time-series', label: 'Time-series forecasting', category: 'method', x: 57, y: 28, hub: true, prominent: true, summary: 'Modeling temporal dependencies to predict indoor temperature or generate plausible future sequences.' },
+  { id: 'time-series', label: 'Time-series forecasting', category: 'topic', x: 57, y: 28, hub: true, prominent: true, summary: 'Modeling temporal dependencies to predict indoor temperature or generate plausible future sequences.' },
   { id: 'ssm', label: 'SSM', category: 'method', x: 82, y: 51, prominent: true, summary: 'State-space model: evolving latent states generate observations, making history-dependent thermal responses explicit.' },
   { id: 'thermal-state-dynamics', label: 'Latent-state dynamics', category: 'publication', x: 67, y: 79, summary: 'State-space models use wearable recordings to identify recurring physiological configurations and track how they evolve during changing thermal exposure.' },
   { id: 'MYYT4AFP', label: 'Building-grid resilience', category: 'publication', x: 77, y: 39, summary: 'An EnergyPlus benchmark compares thermal-sensation predictors under shared control logic to assess peak HVAC demand and occupant comfort in future climates.' },
@@ -60,7 +41,6 @@ export const nodes = [
   { id: 'STYAALGG', label: 'Co-simulation', category: 'publication', x: 72, y: 64, prominent: true, summary: 'A co-simulation framework connecting thermal-sensation models to building energy control.' },
   { id: 'GVVKYU2B', label: 'Physics-informed comfort', category: 'publication', x: 94, y: 89, summary: 'A neural model with physiological constraints for thermal-comfort prediction.' },
   { id: '3E3ZDT6P', label: 'Public-space vision', category: 'publication', x: 29, y: 92, summary: 'Computer vision and webcam data used to examine associations between public-space features and pedestrian behavior.' },
-  { id: 'streetdao', label: 'StreetDAO', category: 'project', x: 39, y: 98, summary: projects[1].description },
 ];
 
 export const edges = [
@@ -138,7 +118,6 @@ export const edges = [
   { source: 'GVVKYU2B', target: 'pinn', reason: 'The neural network includes physiological and energy-balance constraints.' },
   { source: 'STYAALGG', target: 'GVVKYU2B', reason: 'Both model thermal sensation; one applies it to control, while the other adds physiological constraints.' },
   { source: '3E3ZDT6P', target: 'public-space', reason: 'The study relates public-space features to walking and staying behavior.' },
-  { source: 'streetdao', target: 'public-space', reason: 'The proposal allocates shared street space around changing demand.' },
 ];
 
 export function relatedTo(id) {

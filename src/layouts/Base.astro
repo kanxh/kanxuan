@@ -2,7 +2,6 @@
 import '../styles/site.css';
 const { title, description, active } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const measurementId = 'G-YS6LM0Q0MQ';
 const nav = [
   { label: 'Home', href: base },
   { label: 'Research', href: `${base}research/` },
@@ -18,24 +17,12 @@ const nav = [
     <meta name="theme-color" content="#f7f5ef" />
     <meta name="description" content={description} />
     <title>{title} · Kanxuan He</title>
-    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}></script>
-    <script define:vars={{ measurementId }}>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() { window.dataLayer.push(arguments); }
-      gtag('js', new Date());
-      gtag('config', measurementId, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        page_location: window.location.origin + window.location.pathname,
-        page_referrer: document.referrer ? new URL(document.referrer).origin : '',
-      });
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="site-wrap">
-      <header class="site-header">
-        <a class="wordmark" href={base} aria-label="Kanxuan He, home">Kanxuan He</a>
+      <header class:list={['site-header', { 'site-header--home': active === 'Home' }]}>
+        {active !== 'Home' && <a class="wordmark" href={base} aria-label="Kanxuan He, home">Kanxuan He</a>}
         <nav class="site-nav" aria-label="Main navigation">
           {nav.map((item) => <a href={item.href} aria-current={active === item.label ? 'page' : undefined}>{item.label}</a>)}
         </nav>
@@ -43,7 +30,6 @@ const nav = [
       <main id="main"><slot /></main>
       <footer class="site-footer">
         <span>Kanxuan He</span>
-        <span>Climate · buildings · people</span>
         <a href="mailto:kanxuan.he@connect.hku.hk">Get in touch <span aria-hidden="true">↗</span></a>
       </footer>
     </div>

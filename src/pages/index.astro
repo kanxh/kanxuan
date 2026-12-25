@@ -4,13 +4,35 @@ import Network from '../components/Network.astro';
 import { publications, featuredIds } from '../data/research.js';
 const featured = featuredIds.map((id) => publications.find((item) => item.id === id));
 const researchPath = `${import.meta.env.BASE_URL}research/`;
+const profileLinks = [
+  { label: 'Email', href: 'mailto:kanxuan.he@connect.hku.hk' },
+  { label: 'Google Scholar', href: 'https://scholar.google.com/citations?user=sTw8-qwAAAAJ&hl=en', external: true },
+  { label: 'GitHub', href: 'https://github.com/kanxh', external: true },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/kanxuan-he', external: true },
+];
 ---
-<Base title="Home" description="Kanxuan He studies interpretable dynamics for a climate-responsive built environment." active="Home">
+<Base title="Home" description="Kanxuan He is a Ph.D. researcher at the University of Hong Kong studying climate dynamics in coupled human–building systems." active="Home">
   <section class="home-intro" aria-labelledby="home-title">
-    <div>
-      <h1 id="home-title"><span>Interpretable Dynamics for a</span><span>Climate-Responsive Built Environment</span></h1>
+    <div class="home-identity">
+      <div class="home-heading">
+        <h1 id="home-title">Kanxuan He</h1>
+        <p class="home-tagline">Climate dynamics in coupled human–building systems.</p>
+      </div>
+      <nav class="home-links" aria-label="Contact and profile links">
+        {profileLinks.map((link) => (
+          <a
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}
+          >
+            {link.label}{link.external && <span aria-hidden="true"> ↗</span>}
+          </a>
+        ))}
+      </nav>
     </div>
-    <p>I study the coupled dynamics of weather, buildings, and people, seeking to reveal interpretable structure in their interactions and inform climate-responsive design and adaptation.</p>
+    <div class="home-bio">
+      <p>I am a Ph.D. researcher at the University of Hong Kong, advised by Hongshan Guo at <a href="https://thermalcomfort.zone/" target="_blank" rel="noopener noreferrer">FORGE</a>. Combining stochastic modeling, building simulation, and machine learning, I study how evolving climates interact with building systems and human thermal responses, seeking interpretable representations of these coupled dynamics.</p>
+    </div>
   </section>
   <Network />
   <section class="featured-section" aria-labelledby="featured-title">
@@ -20,7 +42,7 @@ const researchPath = `${import.meta.env.BASE_URL}research/`;
         <span class="feature-year">{item.year}</span>
         <div>
           <h3><a href={`${researchPath}#${item.id}`}>{item.title}</a></h3>
-          <p class="feature-authors">{item.authors.join(', ')}</p>
+          <p class="feature-authors">{item.authors.map((author, i) => <>{i > 0 && ', '}{author === 'Kanxuan He' ? <strong class="author-self">{author}</strong> : author}</>)}</p>
           <p>{item.venue}{item.award && <span class="publication-award">{item.award}</span>}</p>
         </div>
         <a class="feature-open" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title}`}>↗</a>

@@ -2,16 +2,13 @@
 import Base from '../layouts/Base.astro';
 import { publications } from '../data/research.js';
 ---
-<Base title="Research" description="Publications by Kanxuan He." active="Research">
-  <header class="page-hero">
-    <p class="eyebrow">Research / 01</p>
-    <h1>Research across scales</h1>
-    <p>From future weather and building performance to human comfort and public life, these works ask how change can be measured, modeled, and made useful.</p>
-  </header>
-  <section class="catalog-section" aria-labelledby="publications-title">
-    <div class="section-topline"><span>Publications</span><span>{String(publications.length).padStart(2, '0')} works / 2025–2026</span></div>
+<Base title="Research" description="Research by Kanxuan He across climate, buildings, and people." active="Research">
+  <section class="catalog-section" aria-labelledby="research-title">
+    <header class="page-hero">
+      <h1 id="research-title">Research</h1>
+    </header>
     <div class="catalog-head">
-      <h2 id="publications-title">Publications</h2>
+      <span class="catalog-count">{String(publications.length).padStart(2, '0')} works / 2025–2026</span>
       <label class="catalog-sort" hidden>
         Sort by
         <select>
@@ -26,7 +23,7 @@ import { publications } from '../data/research.js';
         <div class="publication-main">
           <p class="publication-meta">{item.itemType === 'journalArticle' ? 'Journal' : 'Conference'} <span>·</span> {item.year}</p>
           <h3>{item.title}</h3>
-          <p class="publication-authors">{item.authors.join(', ')}</p>
+          <p class="publication-authors">{item.authors.map((author, i) => <>{i > 0 && ', '}{author === 'Kanxuan He' ? <strong class="author-self">{author}</strong> : author}</>)}</p>
           <p class="publication-venue">{item.venue}{item.award && <span class="publication-award">{item.award}</span>}</p>
         </div>
         <a class="publication-link" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open public record for ${item.title}`}>Open <span aria-hidden="true">↗</span></a>
